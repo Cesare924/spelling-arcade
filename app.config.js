@@ -1,5 +1,5 @@
 // Adds build-time switches on top of app.json.
-// SHOW_SUPPORT_LINK=false hides the "Buy me a coffee" button (store builds set it in eas.json).
+// SHOW_SUPPORT_LINK=false hides the "Buy me a coffee" button. It is on in every build from 1.0.2 (set in eas.json).
 // Store builds (EAS "preview" and "production") also drop Android permissions the app never uses,
 // so the store listing shows only what the app needs. Local test builds are unchanged.
 const STORE_BUILD = ['preview', 'production'].includes(process.env.EAS_BUILD_PROFILE || '');

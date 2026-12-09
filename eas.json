@@ -29,7 +29,7 @@
     },
     "production": {
       "env": {
-        "SHOW_SUPPORT_LINK": "false",
+        "SHOW_SUPPORT_LINK": "true",
         "NPM_CONFIG_LEGACY_PEER_DEPS": "true"
       },
       "autoIncrement": true,
