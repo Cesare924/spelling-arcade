@@ -6,7 +6,7 @@ import { GRADE_LISTS } from '../src/data/gradeLists.ts';
 import { payout, LEVELS, MAX_PER_GAME } from '../src/logic/tickets.ts';
 import { awardTickets, buyPrize, setLook, looksBySlot, famFor, famBlock, requestFam, answerReq, waitingReqs, setAside, goalOf, ticketsPerDay, adjustTickets } from '../src/logic/prizes.ts';
 import { PRIZES } from '../src/data/prizes.ts';
-import { GAME_IDS, AVATARS } from '../src/logic/state.ts';
+import { GAME_IDS, AVATARS, DEFAULT_SET, normSet, normalizeKid } from '../src/logic/state.ts';
 import { lookIn } from '../src/logic/prizes.ts';
 import { HOME_THEMES, TILE_THEMES, PRIZE_BY_ID } from '../src/data/prizes.ts';
 
@@ -263,6 +263,14 @@ test('saved prize data is checked on load', () => {
   assert.deepEqual(r2.fam.prizes[0], { id: r2.fam.prizes[0].id, name: 'Park', em: '🌳', price: 5, freq: 'any', kids: ['k'] });
   assert.equal(r2.profiles[0].avatar, '🤖', 'prize avatars are allowed');
   adjustTickets(k, -10); assert.equal(k.tickets, 0);
+});
+
+test('Peek is off for new kids, and a saved choice is kept', () => {
+  assert.equal(normalizeKid({}).set.peek, 'off');
+  assert.equal(DEFAULT_SET.peek, 'off');
+  const saved = normSet({ ...DEFAULT_SET, peek: 'on' } as any);
+  assert.equal(saved.peek, 'on');
+  assert.equal(normSet({ ...DEFAULT_SET, peek: 'bogus' } as any).peek, 'off');
 });
 
 console.log(`\n${passed} tests passed`);

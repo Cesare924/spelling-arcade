@@ -88,7 +88,7 @@ function SettingsScreenInner() {
           options={[{ v: 'k1', label: 'K–1' }, { v: '23', label: '2–3' }, { v: '46', label: '4–6' }]} />
         <Chips label="How to spell" help="Auto uses letter tiles for K–1 and the keyboard for older kids" value={s.input} onChange={v => set('input', v)}
           options={[{ v: 'auto', label: 'Auto' }, { v: 'tiles', label: 'Letter tiles' }, { v: 'keys', label: 'Keyboard' }]} />
-        <Chips label="👀 Peek button" value={s.peek} onChange={v => set('peek', v)} options={[{ v: 'on', label: 'Any time' }, { v: 'once', label: 'Once a word' }, { v: 'off', label: 'Off' }]} />
+        <Chips label="👀 Peek button" help="Shows the word for a moment while spelling. Off to start; turn it on for kids who need a hint. It stays on when Spoken words is off." value={s.peek} onChange={v => set('peek', v)} options={[{ v: 'on', label: 'Any time' }, { v: 'once', label: 'Once a word' }, { v: 'off', label: 'Off' }]} />
         <Chips label="Tries before showing the answer" value={s.tries} onChange={v => set('tries', v)} options={[1, 2, 3].map(n => ({ v: n, label: String(n) }))} />
         <Chips label="Whole-year mix length" help="Words per round" value={s.mix} onChange={v => set('mix', v)} options={[5, 10, 15, 20].map(n => ({ v: n, label: String(n) }))} />
         <Chips label="Speaking speed" value={s.rate} onChange={v => set('rate', v)} options={[{ v: 'slow', label: '🐢 Slow' }, { v: 'normal', label: 'Normal' }, { v: 'fast', label: '🐇 Fast' }]} />

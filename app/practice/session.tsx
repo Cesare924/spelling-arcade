@@ -21,6 +21,9 @@ export default function Session() {
   const { kid, root, updateKid } = useApp();
   const { c, f } = useLook();
   const set = kid.set;
+  // Peek starts off for new kids (a grown-up can turn it on). With spoken words off,
+  // Peek stays available, or the kid would have no way to know the word.
+  const peekMode = !set.voice && set.peek === 'off' ? 'on' : set.peek;
 
   // The round's words are fixed when the screen opens.
   const [words] = useState(() => roundWords(kid, mode, params.list));
@@ -88,7 +91,7 @@ export default function Session() {
   }
 
   function peek() {
-    if (set.peek === 'off' || (set.peek === 'once' && peeked)) return;
+    if (peekMode === 'off' || (peekMode === 'once' && peeked)) return;
     setPeeked(true); setShowPeek(true); setTimeout(() => setShowPeek(false), 1500);
   }
   function showSentence() { setExtra({ kind: 'sent', text: sentence }); say(`${word}. ${sentence} ${word}.`, set); }
@@ -120,7 +123,7 @@ export default function Session() {
   else if (style === 'missing') helpSteps.push(['🧩', 'Some letters are missing. Spell the whole word.']);
   helpSteps.push(tileMode ? ['🔤', 'Tap the letter tiles to spell the word. Tap ⌫ to take one back.'] : ['⌨️', 'Type the word in the box.']);
   helpSteps.push(['✅', 'Tap Check. Green letters are right. Red letters need fixing.']);
-  if (set.peek !== 'off') helpSteps.push(['👀', set.peek === 'once' ? 'Stuck? Tap Peek to see the word once.' : 'Stuck? Tap Peek for a quick look.']);
+  if (peekMode !== 'off') helpSteps.push(['👀', peekMode === 'once' ? 'Stuck? Tap Peek to see the word once.' : 'Stuck? Tap Peek for a quick look.']);
   helpSteps.push(['🪙', 'Every word you get right earns a token for games!']);
 
   return (
@@ -133,7 +136,7 @@ export default function Session() {
         <Row style={{ justifyContent: 'center' }}>
           <Btn label="🔊 Hear it" onPress={() => sayWord(word, set)} />
           <Btn kind="secondary" label="🐢 Slow" onPress={() => say(word, set, { slower: true })} />
-          {set.peek !== 'off' && style === 'spell' && <Btn kind="ghost" label="👀 Peek" onPress={peek} disabled={set.peek === 'once' && peeked} />}
+          {peekMode !== 'off' && style === 'spell' && <Btn kind="ghost" label="👀 Peek" onPress={peek} disabled={peekMode === 'once' && peeked} />}
         </Row>
         <Row style={{ justifyContent: 'center' }}>
           {set.sentence && !!sentence && <Btn small kind="secondary" label="💬 Sentence" onPress={showSentence} />}

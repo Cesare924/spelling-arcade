@@ -35,7 +35,7 @@ export interface Settings {
   calm: boolean;
 }
 export const DEFAULT_SET: Settings = {
-  voiceGender: 'any', voiceName: '', grade: '23', input: 'auto', peek: 'on', tries: 2, mix: 15, rate: 'normal',
+  voiceGender: 'any', voiceName: '', grade: '23', input: 'auto', peek: 'off', tries: 2, mix: 15, rate: 'normal',
   twice: false, sentence: true, caps: false, firstBonus: false, cost: 1, maxGames: 0, maxMin: 0, off: [],
   diff: 'normal', sfx: true, voice: true, big: false, hc: false, calm: false,
 };
@@ -106,7 +106,7 @@ export function normSet(s: unknown, legacyMuted = false): Settings {
   o.voiceGender = oneOf(o.voiceGender, ['any', 'female', 'male'] as const, 'any');
   o.voiceName = String(o.voiceName).slice(0, 200);
   o.input = oneOf(o.input, ['auto', 'tiles', 'keys'] as const, 'auto');
-  o.peek = oneOf(o.peek, ['on', 'once', 'off'] as const, 'on');
+  o.peek = oneOf(o.peek, ['on', 'once', 'off'] as const, DEFAULT_SET.peek);
   o.rate = oneOf(o.rate, ['slow', 'normal', 'fast'] as const, 'normal');
   o.diff = oneOf(o.diff, ['easy', 'normal', 'hard'] as const, 'normal');
   o.tries = num(o.tries, 1, 3, 2);
