@@ -9,6 +9,9 @@ import { say, stopSpeech } from '../speech.ts';
 import { sfx } from '../sfx.ts';
 
 /* ---------- PIN pad ---------- */
+// Wrong-PIN count and wait time, shared across every opening of the PIN pad.
+const pinGuard = { fails: 0, until: 0 };
+
 export function PinPad() {
   const { pinRequest, closePin, root, updateRoot, unlock, toast, kid } = useApp();
   const { c, f } = useLook();
@@ -19,8 +22,11 @@ export function PinPad() {
   const [err, setErr] = useState(false);
   const [forgot, setForgot] = useState<{ q: string; a: number } | null>(null);
   // Slows down guessing: after 5 wrong PINs, wait 30 seconds (then 60, 120...).
-  const [fails, setFails] = useState(0);
-  const [lockedUntil, setLockedUntil] = useState(0);
+  // Kept outside the pad so closing and reopening it doesn't reset the count.
+  const [fails, setFailsState] = useState(() => pinGuard.fails);
+  const [lockedUntil, setLockedUntilState] = useState(() => pinGuard.until);
+  const setFails = (n: number) => { pinGuard.fails = n; setFailsState(n); };
+  const setLockedUntil = (t: number) => { pinGuard.until = t; setLockedUntilState(t); };
   const [now, setNow] = useState(Date.now());
   useEffect(() => { if (lockedUntil <= Date.now()) return; const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, [lockedUntil]);
   const lockLeft = Math.max(0, Math.ceil((lockedUntil - now) / 1000));
@@ -29,6 +35,7 @@ export function PinPad() {
   useEffect(() => {
     if (!pinRequest) return;
     setBuf(''); setFirst(''); setErr(false); setForgot(null); setAns('');
+    setFailsState(pinGuard.fails); setLockedUntilState(pinGuard.until); setNow(Date.now());
     setStep(pinRequest.mode === 'check' ? 'check' : 'set1');
     setMsg(pinRequest.mode === 'check' ? 'Enter your PIN to continue.' : "Kids won't be able to change words or settings without it.");
   }, [pinRequest]);
