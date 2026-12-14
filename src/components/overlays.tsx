@@ -1,6 +1,6 @@
 // Pop-ups used across the app: grown-up PIN pad, toast message, kid picker, kid help.
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useApp } from '../store/AppContext.tsx';
 import { Btn, H, P, Sheet, Field, Row, useLook, Coin } from './ui.tsx';
@@ -53,7 +53,7 @@ export function PinPad() {
     else { setStep('set1'); setFirst(''); setBuf(''); setErr(true); setMsg("Those didn't match. Choose a PIN again."); }
   }
   function press(k: string) {
-    if (k === 'x') { closePin(false); return; }
+    if (k === 'x') { Keyboard.dismiss(); closePin(false); return; }
     if (k === 'b') { setBuf(b => b.slice(0, -1)); return; }
     if (buf.length >= 4 || (step === 'check' && lockLeft > 0)) return;
     const next = buf + k; setBuf(next); setErr(false);
@@ -63,16 +63,23 @@ export function PinPad() {
     const a = 12 + Math.floor(Math.random() * 8), b = 6 + Math.floor(Math.random() * 4);
     setForgot({ q: `Grown-up check: what is ${a} × ${b}?`, a: a * b }); setAns('');
   }
-  function reset() {
-    if (forgot && +ans === forgot.a) { updateRoot(r => { r.pin = ''; }); toast('PIN removed. You can set a new one in Settings.'); closePin(true); }
-    else toast('Not quite. Try again.');
+  // Checked as soon as enough digits are typed: the iPhone number pad has no Done key
+  // and covered the Remove PIN button, which made the pad look frozen.
+  function typeAns(t: string) {
+    const v = t.replace(/\D/g, '').slice(0, 3); setAns(v);
+    if (forgot && v.length >= String(forgot.a).length) reset(v);
+  }
+  function reset(v = ans) {
+    if (forgot && +v === forgot.a) { Keyboard.dismiss(); updateRoot(r => { r.pin = ''; }); toast('PIN removed. You can set a new one in Settings.'); closePin(true); }
+    else { setAns(''); toast('Not quite. Try again.'); }
   }
 
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'x', '0', 'b'];
   return (
     <Modal visible={!!pinRequest} transparent animationType="fade" onRequestClose={() => closePin(false)}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(15,10,40,.6)', justifyContent: 'center', padding: 22 }}>
-        <View style={{ backgroundColor: c.card, borderRadius: 22, padding: 20, gap: 12, alignItems: 'center' }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <Pressable onPress={Keyboard.dismiss} accessible={false} style={{ flex: 1, backgroundColor: 'rgba(15,10,40,.6)', justifyContent: 'center', padding: 22 }}>
+        <Pressable onPress={Keyboard.dismiss} accessible={false} style={{ backgroundColor: c.card, borderRadius: 22, padding: 20, gap: 12, alignItems: 'center' }}>
           <H>{step === 'check' ? 'Grown-ups only 🔒' : 'Choose a 4-digit PIN'}</H>
           <P style={{ textAlign: 'center', color: err ? c.bad : c.soft }}>{step === 'check' && lockLeft > 0 ? `Too many tries. Wait ${lockLeft} seconds.` : msg}</P>
           <View style={{ flexDirection: 'row', gap: 14, marginVertical: 4 }} accessibilityLabel={`${buf.length} of 4 digits entered`}>
@@ -90,12 +97,13 @@ export function PinPad() {
           {forgot && (
             <View style={{ alignSelf: 'stretch', gap: 8 }}>
               <P>{forgot.q}</P>
-              <Row><Field value={ans} onChangeText={setAns} keyboardType="number-pad" style={{ flex: 1 }} accessibilityLabel="Answer" />
-                <Btn small label="Remove PIN" onPress={reset} /></Row>
+              <Row><Field value={ans} onChangeText={typeAns} keyboardType="number-pad" maxLength={3} autoFocus style={{ flex: 1 }} accessibilityLabel="Answer" />
+                <Btn small label="Remove PIN" onPress={() => reset()} /></Row>
             </View>
           )}
-        </View>
-      </View>
+        </Pressable>
+      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

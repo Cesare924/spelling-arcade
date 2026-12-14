@@ -1,7 +1,7 @@
 // Grown-up check before anything leaves the app (links to websites).
 // Always on, even when the PIN is turned off, as app stores require for kids' apps.
 import { useEffect, useState } from 'react';
-import { Linking, Modal, Text, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, Text, View } from 'react-native';
 import { useApp } from '../store/AppContext.tsx';
 import { Btn, H, P, Field, Row, useLook } from './ui.tsx';
 
@@ -19,32 +19,42 @@ export function GrownUpGate({ url, onClose }: { url: string | null; onClose: () 
   const [wrong, setWrong] = useState(0);
   useEffect(() => { if (url) { setQ(question()); setAns(''); setWrong(0); } }, [url]);
 
-  async function check() {
-    if (+ans.trim() !== q.answer) {
+  // The answer is checked as soon as enough digits are typed. The iPhone number pad has
+  // no Done key and can cover the buttons, which made this look frozen.
+  function type(t: string) {
+    const v = t.replace(/\D/g, '').slice(0, 3); setAns(v);
+    if (v.length >= String(q.answer).length) check(v);
+  }
+  function check(v = ans) {
+    if (+v.trim() !== q.answer) {
       const n = wrong + 1; setWrong(n); setAns('');
-      if (n >= 3) { toast('Ask a grown-up for help 🙂'); onClose(); return; }
+      if (n >= 3) { Keyboard.dismiss(); toast('Ask a grown-up for help 🙂'); onClose(); return; }
       setQ(question()); return;
     }
-    const target = url; onClose();
-    try { if (target) await Linking.openURL(target); } catch { toast("Couldn't open the browser"); }
+    const target = url; Keyboard.dismiss(); onClose();
+    // Open the browser only after this pop-up has finished closing. Leaving the app while
+    // it was still closing could leave an invisible layer that blocked every tap.
+    setTimeout(() => { if (target) Linking.openURL(target).catch(() => toast("Couldn't open the browser")); }, 450);
   }
 
   return (
     <Modal visible={!!url} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(15,10,40,.6)', justifyContent: 'center', padding: 22 }}>
-        <View style={{ backgroundColor: c.card, borderRadius: 22, padding: 20, gap: 12 }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <Pressable onPress={Keyboard.dismiss} accessible={false} style={{ flex: 1, backgroundColor: 'rgba(15,10,40,.6)', justifyContent: 'center', padding: 22 }}>
+        <Pressable onPress={Keyboard.dismiss} accessible={false} style={{ backgroundColor: c.card, borderRadius: 22, padding: 20, gap: 12 }}>
           <H>Grown-ups only 🔒</H>
           <P>This opens a website outside the app. Please answer to continue.</P>
           <Text style={{ fontSize: 24, fontWeight: '900', color: c.ink, textAlign: 'center' }}>{q.text}</Text>
-          <Field value={ans} onChangeText={setAns} keyboardType="number-pad" placeholder="Answer" onSubmitEditing={check}
+          <Field value={ans} onChangeText={type} keyboardType="number-pad" placeholder="Answer" onSubmitEditing={() => check()} maxLength={3}
             accessibilityLabel="Answer" style={{ textAlign: 'center', fontSize: 22 }} autoFocus />
           {wrong > 0 && <P small style={{ color: c.bad }}>Not quite. Here's a new one.</P>}
           <Row>
-            <Btn kind="ghost" label="Cancel" onPress={onClose} style={{ flex: 1 }} />
-            <Btn label="Continue" onPress={check} disabled={!ans.trim()} style={{ flex: 1 }} />
+            <Btn kind="ghost" label="Cancel" onPress={() => { Keyboard.dismiss(); onClose(); }} style={{ flex: 1 }} />
+            <Btn label="Continue" onPress={() => check()} disabled={!ans.trim()} style={{ flex: 1 }} />
           </Row>
-        </View>
-      </View>
+        </Pressable>
+      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
