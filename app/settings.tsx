@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, Text, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useApp } from '../src/store/AppContext.tsx';
 import { GrownUpOnly } from '../src/components/GrownUpOnly.tsx';
@@ -100,6 +100,9 @@ function SettingsScreenInner() {
         <P small>{voices.length
           ? `${plural(voices.length, 'American English voice')} on this phone (${nF} female, ${nM} male).` + (s.voiceGender !== 'any' && !(s.voiceGender === 'female' ? nF : nM) ? ` No ${s.voiceGender} voice was found, so the default voice is used. You can add voices in the phone's settings.` : '')
           : 'No American English voices found yet. On Android: Settings › Text-to-speech › install English (United States). On iPhone: Settings › Accessibility › Spoken Content › Voices › English (US).'}</P>
+        <P small>{Platform.OS === 'ios'
+          ? 'For the clearest voice, download a better one: iPhone Settings › Accessibility › Spoken Content › Voices › English › tap Ava (Premium) or Evan (Enhanced). Then pick it here.'
+          : 'For the clearest voice, open phone Settings › Text-to-speech, choose Speech Services by Google, and install English (United States) voice data. Then pick a voice here.'}</P>
         <Btn kind="secondary" small label="▶ Test voice" onPress={testVoice} />
         <Toggle label="Say each word twice" value={s.twice} onChange={v => set('twice', v)} />
         <Toggle label="💬 Sentence button" help="Reads a short sentence that uses the word" value={s.sentence} onChange={v => set('sentence', v)} />

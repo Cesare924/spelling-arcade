@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { normalizeRoot, kidOf, allWords, trickyWords, dueWords, isMastered, streak, today, addDays } from '../src/logic/state.ts';
 import { cleanWord, addWords, addGradeList, recordAttempt, roundStars, blankParts, builtinSent, makeTiles, roundWords, letterMarks } from '../src/logic/practice.ts';
 import { GRADE_LISTS } from '../src/data/gradeLists.ts';
+import { rankVoices, voiceLabel } from '../src/logic/voices.ts';
 import { payout, LEVELS, MAX_PER_GAME } from '../src/logic/tickets.ts';
 import { awardTickets, buyPrize, setLook, looksBySlot, famFor, famBlock, requestFam, answerReq, waitingReqs, setAside, goalOf, ticketsPerDay, adjustTickets } from '../src/logic/prizes.ts';
 import { PRIZES } from '../src/data/prizes.ts';
@@ -271,6 +272,24 @@ test('Peek is off for new kids, and a saved choice is kept', () => {
   const saved = normSet({ ...DEFAULT_SET, peek: 'on' } as any);
   assert.equal(saved.peek, 'on');
   assert.equal(normSet({ ...DEFAULT_SET, peek: 'bogus' } as any).peek, 'off');
+});
+
+test('robot voices are hidden and the clearest voice comes first', () => {
+  const ios = [
+    { identifier: 'com.apple.speech.synthesis.voice.Albert', name: 'Albert', language: 'en-US', quality: 'Default' },
+    { identifier: 'com.apple.eloquence.en-US.Grandpa', name: 'Grandpa', language: 'en-US', quality: 'Default' },
+    { identifier: 'com.apple.voice.compact.en-US.Samantha', name: 'Samantha', language: 'en-US', quality: 'Default' },
+    { identifier: 'com.apple.voice.premium.en-US.Ava', name: 'Ava (Premium)', language: 'en-US', quality: 'Enhanced' },
+    { identifier: 'com.apple.voice.compact.en-GB.Daniel', name: 'Daniel', language: 'en-GB', quality: 'Default' },
+  ];
+  const r = rankVoices(ios);
+  assert.deepEqual(r.map(v => v.name), ['Ava (Premium)', 'Samantha']);
+  assert.equal(voiceLabel(r[0]), 'Ava (Premium)');
+  const android = [
+    { identifier: 'en-us-x-iom-network', name: 'en-us-x-iom-network', language: 'en-US' },
+    { identifier: 'en-us-x-tpf-local', name: 'en-us-x-tpf-local', language: 'en-US' },
+  ];
+  assert.equal(rankVoices(android)[0].identifier, 'en-us-x-tpf-local');
 });
 
 console.log(`\n${passed} tests passed`);

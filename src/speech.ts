@@ -2,6 +2,7 @@
 import * as Speech from 'expo-speech';
 import type { Settings } from './logic/state.ts';
 import { audioMode } from './sfx.ts';
+import { rankVoices, voiceLabel } from './logic/voices.ts';
 
 export interface VoiceInfo { id: string; name: string; gender: 'female' | 'male' | 'unknown' }
 
@@ -18,18 +19,17 @@ function guessGender(v: Speech.Voice): VoiceInfo['gender'] {
 }
 
 let cache: VoiceInfo[] | null = null;
-/** American English voices installed on this phone. */
+/** American English voices on this phone, novelty voices removed, clearest first. */
 export async function usVoices(): Promise<VoiceInfo[]> {
   if (cache) return cache;
   try {
     const all = await Speech.getAvailableVoicesAsync();
-    cache = all.filter(v => /^en[-_]US/i.test(v.language))
-      .map(v => ({ id: v.identifier, name: v.name.replace(/\s*\(.*\)$/, ''), gender: guessGender(v) }));
+    cache = rankVoices(all).map(v => ({ id: v.identifier, name: voiceLabel(v), gender: guessGender(v) }));
   } catch { cache = []; }
   return cache;
 }
 
-const RATES = { slow: 0.65, normal: 0.85, fast: 1.05 } as const;
+const RATES = { slow: 0.7, normal: 0.9, fast: 1.05 } as const;
 
 async function pickVoice(set: Settings): Promise<string | undefined> {
   const vs = await usVoices();
@@ -44,7 +44,8 @@ export async function say(text: string, set: Settings, opts: { slower?: boolean;
   const voice = await pickVoice(set);
   audioMode();
   Speech.speak(text, {
-    language: 'en-US', voice, rate: RATES[set.rate] * (opts.slower ? 0.7 : 1),
+    // Very slow speech gets slurred, so "slower" never goes below 0.6.
+    language: 'en-US', voice, rate: opts.slower ? Math.max(0.6, RATES[set.rate] * 0.8) : RATES[set.rate],
     onDone: opts.onDone, onStopped: opts.onDone, onError: () => opts.onDone?.(),
   });
 }
